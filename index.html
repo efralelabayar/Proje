@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İETT Filo Yönetim Uygulaması</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e24;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+            justify-content: center;
+        }
+        h1 { margin-bottom: 5px; color: #3498db; text-align: center; }
+        
+        /* Giriş Ekranı Tasarımı */
+        #LoginScreen {
+            background: #2a2a35;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .input-group input {
+            padding: 10px;
+            border-radius: 6px;
+            border: 2px solid #444;
+            background: #1e1e24;
+            color: #fff;
+            font-size: 16px;
+        }
+        .input-group input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+
+        /* Ana Uygulama Ekranı Tasarımı */
+        #AppScreen {
+            display: none; /* İlk başta gizli */
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+        #UserWelcome {
+            color: #f1c40f;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        #MainContainer {
+            display: flex;
+            flex-direction: row;
+            gap: 30px;
+            background: #2a2a35;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            align-items: flex-start;
+        }
+
+        /* Sol Panel: Otobüs Filosu Seçimi */
+        #BusListPanel {
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .bus-tab {
+            background: #3b3b4f;
+            color: white;
+            border: 2px solid #555;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .bus-tab:hover { background: #4d4d68; border-color: #3498db; }
+        .bus-tab.active {
+            background: #3498db;
+            border-color: #fff;
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+
+        /* Orta Panel: Grafik Ekranı */
+        #CanvasContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            background-color: #3b3b4f;
+            border: 4px solid #3498db;
+            border-radius: 20px;
+        }
+
+        /* Sağ Panel: Kontroller ve Rapor */
+        #ControlPanel {
+            width: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .btn:hover { background-color: #2980b9; }
+        
+        #RaporKutusu {
+            background: #1e1e24;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #f1c40f;
+        }
+        .rapor-satir {
+            margin: 8px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="LoginScreen">
+        <h2 style="text-align: center; margin-top: 0; color: #3498db;">İETT Sürücü Girişi</h2>
+        <div class="input-group">
+            <label>Adınız:</label>
+            <input type="text" id="inputAd" placeholder="Örn: Ahmet">
+        </div>
+        <div class="input-group">
+            <label>Soyadınız:</label>
+            <input type="text" id="inputSoyad" placeholder="Örn: Yılmaz">
+        </div>
+        <button class="btn" style="margin-top: 10px;" onclick="sistemeGirisYap()">Sisteme Giriş Yap</button>
+    </div>
+
+    <div id="AppScreen">
+        <h1>İETT AKILLI OTOBÜS FİLO PANELİ</h1>
+        <div id="UserWelcome">Hoş geldiniz, Sürücü Panele Bağlandı</div>
+
+        <div id="MainContainer">
+            <div id="BusListPanel">
+                <h3 style="color:#f1c40f; text-align:center; margin-top:0; border-bottom:1px solid #444; padding-bottom:5px;">FİLO</h3>
+                <div class="bus-tab active" onclick="otobusSec(0)">19ES</div>
+                <div class="bus-tab" onclick="otobusSec(1)">19S</div>
+                <div class="bus-tab" onclick="otobusSec(2)">522ST</div>
+                <div class="bus-tab" onclick="otobusSec(3)">622</div>
+                <div class="bus-tab" onclick="otobusSec(4)">29C</div>
+            </div>
+
+            <div id="CanvasContainer">
+                <canvas id="OtobusCanvas" width="260" height="550"></canvas>
+            </div>
+
+            <div id="ControlPanel">
+                <div>
+                    <h3 id="DurakYazisi" style="color:#f1c40f; border-bottom:1px solid #444; padding-bottom:5px; margin-top:0;">Mevcut Durak: -</h3>
+                    <button class="btn" onclick="sonrakiDurak()">[1] Sonraki Durağa İlerle</button>
+                    <button class="btn" onclick="manuelKoltukDegistir()">[2] Koltuk Durumu Değiştir</button>
+                </div>
+
+                <div id="RaporKutusu">
+                    <h4 style="margin:0 0 10px 0; color:#f1c40f;">ANLIK HAT RAPORU</h4>
+                    <div id="RaporIcerik">Yükleniyor...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const KOLTUK_SAYISI = 20;
+        let aktifOtobusIndis = 0;
+
+        // 5 Otobüs ve 10 Gerçek Durak Veri Yapısı
+        const hatlar = [
+            { ad: "19ES", duraklar: ["Kadıköy", "Acıbadem", "Göztepe", "Bostancı Köp.", "İçerenköy", "Ataşehir", "Ferhatpaşa", "Samandıra", "Sultanbeyli", "Yenidoğan"] },
+            { ad: "19S", duraklar: ["Kadıköy", "Şükrü Saraçoğlu", "Göztepe Köp.", "Kozyatağı", "Küçükyalı Köp.", "Maltepe Köp.", "Kartal Köp.", "Yakacık", "Samandıra", "Yenidoğan"] },
+            { ad: "522ST", duraklar: ["Sultanbeyli", "Samandıra", "Madenler", "Çekmeköy", "Ümraniye", "Tepeüstü", "Kavacık Köp.", "Mecidiyeköy", "Zincirlikuyu", "Levent"] },
+            { ad: "622", duraklar: ["Yenidoğan", "Taşdelen", "Çekmeköy", "Madenler", "Ümraniye", "Plazalar", "Kavacık", "Levent", "Mecidiyeköy", "Zincirlikuyu"] },
+            { ad: "29C", duraklar: ["Tarabya Üstü", "Hacıosman", "Sarıyer", "Büyükdere", "Çayırbaşı", "İstinye", "Maslak", "Levent", "Beşiktaş", "Kabataş"] }
+        ];
+
+        // Her otobüsün verisini bağımsız olarak tutacak nesne dizisi oluşturuyoruz
+        let otobusFilosu = hatlar.map(hat => {
+            let koltuklar = [];
+            for (let i = 0; i < KOLTUK_SAYISI; i++) {
+                koltuklar.push({ id: i + 1, dolu: Math.random() * 100 < 35 });
+            }
+            return {
+                ad: hat.ad,
+                duraklar: hat.duraklar,
+                mevcutDurakIndis: 0,
+                koltuklar: koltuklar
+            };
+        });
+
+        const canvas = document.getElementById("OtobusCanvas");
+        const ctx = canvas.getContext("2d");
+
+        // Giriş Doğrulama Fonksiyonu
+        function sistemeGirisYap() {
+            let ad = document.getElementById("inputAd").value.trim();
+            let soyad = document.getElementById("inputSoyad").value.trim();
+
+            if (ad === "" || soyad === "") {
+                alert("Lütfen adınızı ve soyadınızı eksiksiz giriniz!");
+                return;
+            }
+
+            // Giriş panelini gizle, ana paneli göster
+            document.getElementById("LoginScreen").style.display = "none";
+            document.getElementById("AppScreen").style.display = "flex";
+            document.body.style.justifyContent = "center"; // Yerleşimi düzelt
+            
+            // Karşılama metnini güncelle
+            document.getElementById("UserWelcome").innerText = `Hoş geldiniz, Komuta Sürücüsü: ${ad.toUpperCase()} ${soyad.toUpperCase()}`;
+            
+            // İlk otobüsü ekrana yansıt
+            otobusuCiz();
+        }
+
+        // Filodan otobüs seçme işlemi
+        function otobusSec(indis) {
+            aktifOtobusIndis = indis;
+            
+            // Sol menüdeki aktif buton tasarımını güncelle
+            let sekmeler = document.getElementsByClassName("bus-tab");
+            for (let i = 0; i < sekmeler.length; i++) {
+                sekmeler[i].classList.remove("active");
+            }
+            sekmeler[indis].classList.add("active");
+
+            otobusuCiz();
+        }
+
+        // Durak geçiş simülasyonu
+        function durakSimulasyonu(otobusNesnesi) {
+            for (let i = 0; i < KOLTUK_SAYISI; i++) {
+                if (Math.random() * 100 < 40) {
+                    otobusNesnesi.koltuklar[i].dolu = !otobusNesnesi.koltuklar[i].dolu;
+                }
+            }
+        }
+
+        // Seçili Otobüsü Çizme Fonksiyonu
+        function otobusuCiz() {
+            let aktifOtobus = otobusFilosu[aktifOtobusIndis];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Dış Gövde
+            ctx.strokeStyle = "#3498db";
+            ctx.lineWidth = 5;
+            ctx.strokeRect(20, 20, 220, 510);
+
+            // 2. Şoför Bölümü Çizgisi
+            ctx.beginPath();
+            ctx.moveTo(20, 90);
+            ctx.lineTo(240, 90);
+            ctx.strokeStyle = "#555";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = "#aaa";
+            ctx.font = "bold 14px Arial";
+            ctx.fillText(`[ SHFR - ${aktifOtobus.ad} ]`, 75, 55);
+
+            // 3. Koltuk Yerleşimi
+            let startY = 110; 
+
+            for (let i = 0; i < KOLTUK_SAYISI; i += 4) {
+                let siraIndis = Math.floor(i / 4);
+                let y = startY + (siraIndis * 75);
+
+                koltukCiz(35, y, aktifOtobus.koltuklar[i].dolu, aktifOtobus.koltuklar[i].id);
+                koltukCiz(80, y, aktifOtobus.koltuklar[i+1].dolu, aktifOtobus.koltuklar[i+1].id);
+
+                koltukCiz(145, y, aktifOtobus.koltuklar[i+2].dolu, aktifOtobus.koltuklar[i+2].id);
+                koltukCiz(190, y, aktifOtobus.koltuklar[i+3].dolu, aktifOtobus.koltuklar[i+3].id);
+            }
+            raporuGuncelle();
+        }
+
+        function koltukCiz(x, y, dolu, id) {
+            ctx.fillStyle = dolu ? "#e74c3c" : "#2ecc71";
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(x, y, 35, 35, 5) : ctx.rect(x, y, 35, 35);
+            ctx.fill();
+            
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 12px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(id.toString().padStart(2, '0'), x + 17.5, y + 17.5);
+        }
+
+        function raporuGuncelle() {
+            let aktifOtobus = otobusFilosu[aktifOtobusIndis];
+            let doluSayisi = aktifOtobus.koltuklar.filter(k => k.dolu).length;
+            let bosSayisi = KOLTUK_SAYISI - doluSayisi;
+            let dolulukOrani = (doluSayisi / KOLTUK_SAYISI) * 100;
+
+            document.getElementById("DurakYazisi").innerText = `Durak (${aktifOtobus.mevcutDurakIndis + 1}/10): ${aktifOtobus.duraklar[aktifOtobus.mevcutDurakIndis]}`;
+            
+            document.getElementById("RaporIcerik").innerHTML = `
+                <div class="rapor-satir">Aktif Hat: <b style="color:#3498db;">${aktifOtobus.ad}</b></div>
+                <div class="rapor-satir">Toplam Koltuk: <b>${KOLTUK_SAYISI}</b></div>
+                <div class="rapor-satir">Dolu Koltuk: <span style="color:#e74c3c; font-weight:bold;">${doluSayisi}</span></div>
+                <div class="rapor-satir">Boş Koltuk: <span style="color:#2ecc71; font-weight:bold;">${bosSayisi}</span></div>
+                <div class="rapor-satir">Doluluk Oranı: <b style="color:#f1c40f;">%${dolulukOrani.toFixed(1)}</b></div>
+            `;
+        }
+
+        function sonrakiDurak() {
+            let aktifOtobus = otobusFilosu[aktifOtobusIndis];
+            if (aktifOtobus.mevcutDurakIndis < aktifOtobus.duraklar.length - 1) {
+                aktifOtobus.mevcutDurakIndis++;
+                durakSimulasyonu(aktifOtobus);
+                otobusuCiz();
+            } else {
+                alert(`${aktifOtobus.ad} hattı son durağı olan ${aktifOtobus.duraklar[aktifOtobus.duraklar.length-1]} konumuna ulaştı!`);
+            }
+        }
+
+        function manuelKoltukDegistir() {
+            let aktifOtobus = otobusFilosu[aktifOtobusIndis];
+            let id = prompt(`Seçili olan ${aktifOtobus.ad} hattında durumunu değiştirmek istediğiniz koltuk numarası (1-${KOLTUK_SAYISI}):`);
+            id = parseInt(id);
+            if (id >= 1 && id <= KOLTUK_SAYISI) {
+                aktifOtobus.koltuklar[id - 1].dolu = !aktifOtobus.koltuklar[id - 1].dolu;
+                otobusuCiz();
+            } else if (id) {
+                alert("Geçersiz koltuk numarası!");
+            }
+        }
+    </script>
+</body>
+</html>
